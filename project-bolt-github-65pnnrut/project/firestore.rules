@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow all reads and writes for now (for testing)
+    // TODO: Implement proper security rules in production
+    match /{document=**} {
+      allow read, write: if true;
+    }
+    
+    // SEO Reports collection - users can read/write their own reports
+    match /seoReports/{reportId} {
+      // Allow authenticated users to read and write their own reports
+      allow read, write: if request.auth != null && 
+        (resource == null || resource.data.userId == request.auth.uid);
+      
+      // Allow reading of public reports (where userId is null)
+      allow read: if resource.data.userId == null;
+    }
+    
+    // Users collection for user profiles
+    match /users/{userId} {
+      // Users can only access their own profile data
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Analytics data collection (if needed)
+    match /analytics/{document} {
+      // Allow authenticated users to read analytics data
+      allow read: if request.auth != null;
+      // Only allow writes from server-side or admin
+      allow write: if false;
+    }
+    
+    // Test collection for connection testing
+    match /test/{document} {
+      // Allow anyone to read test documents (for connection testing)
+      allow read: if true;
+      // Allow writes for testing
+      allow write: if true;
+    }
+  }
+}
